@@ -1,5 +1,5 @@
 <div align="center">
-    <img src="https://img.shields.io/badge/Comet-v0.1.20261128-blue?style=square&logo=go&v=1" />
+    <img src="https://img.shields.io/badge/Comet-v0.1.20261201-blue?style=square&logo=go&v=1" />
     <img src="https://img.shields.io/badge/Platform-Linux-blue?style=square&logo=linux&v=1" />
     <a href="LICENSE">
         <img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=square&logo=github&v=1" />
@@ -25,8 +25,8 @@ The author is not responsible for any damage, data loss, or issues that may resu
 ## Installation
 Quick install:
 ```bash
-git clone https://github.com/Senzdetta/Comet
-bash Comet/install.sh
+git clone https://github.com/Senzdetta/Comet --depth 1
+bash Comet/install.sh --home $HOME
 ```
 For more detailed installation instructions, see [install](.docs/install.md).
 
