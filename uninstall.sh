@@ -1,20 +1,6 @@
 #!/usr/bin/env bash
 # https://github.com/SenzdettaCore/blsys
 
-blsys_url="github.com/SenzdettaCore/blsys@latest"
-msgblsys="Updating"
-
-if ! command -v go > /dev/null 2>&1; then
-    echo -e "\x1b[1;31m[!] \x1b[0mGolang is not installed!" >&2
-    echo -e "\x1b[1;31m[!] \x1b[0mPlease installing first!" >&2
-    exit 1
-fi
-
-if ! command -v blsys > /dev/null 2>&1; then
-    msgblsys="Installing"
-    echo -e "\x1b[0;33m[!] \x1b[0mBuild system: \x1b[0;32mblsys \x1b[0mNot found!" >&2
-fi
-
 if [[ -f "${PREFIX:-}/etc/os-release" && ! -d '/storage/emulated/0/Android/data' ]]; then
     if [[ ${EUID} -ne 0 ]]; then
         echo -e "\x1b[1;31m[!] \x1b[0mEUID: \x1b[0;32m${EUID} \x1b[0mroot required!" >&2
@@ -22,21 +8,121 @@ if [[ -f "${PREFIX:-}/etc/os-release" && ! -d '/storage/emulated/0/Android/data'
     fi
 fi
 
-echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${blsys_url}\x1b[0m"
-export GOPROXY='direct'
-export GOBIN="${PREFIX:-/usr}/bin" 
-command go install "${blsys_url}" > /dev/null 2>&1
-if [[ ${?} -eq 0 ]]; then
-    echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${?}\x1b[0m"
-else
-    echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${?}\x1b[0m"
-    exit 1
+function validate_binary() {
+    local -a binary=(
+        'uname'
+        'curl'
+        'chmod'
+        'rm'
+        'mkdir'
+    )
+
+    local bin
+    for bin in "${binary[@]}"; do
+        if ! command -v ${bin} > /dev/null 2>&1; then
+            echo -e "\x1b[1;31m[!] \x1b[0mBinary: \x1b[0;32m${bin} \x1b[0mnot found!" >&2
+            exit 1
+        fi
+    done
+}; validate_binary
+
+function check_connection() {
+    local url="raw.githubusercontent.com/SenzdettaCore/blsys/main/LICENSE"
+    echo -ne "\x1b[1;34m[*] \x1b[0mChecking connection..."
+
+    command curl \
+        -fsSL \
+        --connect-timeout 5 \
+        --max-time 10 \
+        --range 0-0 \
+        "https://${url}" \
+        > /dev/null 2>&1
+    local lrc=${?}
+
+    if [[ ${lrc} -eq 0 ]]; then
+        echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
+    else
+        echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
+        exit 1
+    fi
+}; check_connection
+
+if [[ ! -d "${PREFIX:-/usr}/bin" ]]; then
+    command mkdir -p "${PREFIX:-/usr}/bin"
 fi
 
-unset GOPROXY
-unset GOBIN
-unset blsys_url
-unset msgblsys
+msgblsys='Updating'
+if ! command -v blsys > /dev/null 2>&1; then
+    msgblsys='Installing'
+    echo -e "\x1b[0;33m[!] \x1b[0mBuild system: \x1b[0;32mblsys \x1b[0mnot installed!" >&2
+fi
+
+function compile_from_source() {
+    local url="github.com/SenzdettaCore/blsys@latest"
+
+    if ! command -v go > /dev/null 2>&1; then
+        echo -e "\x1b[1;31m[!] \x1b[0mGolang is not installed!" >&2
+        echo -e "\x1b[1;31m[!] \x1b[0mPlease installing first!" >&2
+        exit 1
+    fi
+
+    echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
+
+    GOPROXY='direct' GOBIN="${PREFIX:-/usr}/bin" command go install -ldflags='-s -w' -trimpath "${url}" > /dev/null 2>&1
+    local lrc=${?}
+
+    if [[ ${lrc} -eq 0 ]]; then
+        echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
+    else
+        echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
+        exit 1
+    fi
+}
+
+function download_binary() {
+    local os="${1,,}"
+    local machine="${2,,}"
+    machine="${machine#*/}"
+
+    case "${machine}" in
+        'arm64' | 'aarch64') machine='aarch64' ;;
+        'armv7l' | 'armv7a' | 'armv8l' | 'armv8a' | 'armhf') machine='armv7l' ;;
+        'armv6l' | 'armv6a') machine='armv6l' ;;
+        '386' | 'i686') machine='i686' ;;
+        'amd64' | 'x86_64') machine='x86_64' ;;
+        'riscv' | 'riscv32') machine='riscv' ;;
+    esac
+
+    local url="raw.githubusercontent.com/SenzdettaCore/blsys/main/.artifact/prebuild/blsys-${os}-${machine}"
+
+    echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
+
+    command curl -sfL "https://${url}" -o "${PREFIX:-/usr}/bin/blsys" > /dev/null 2>&1
+    local lrc=${?}
+
+    if [[ ${lrc} -eq 0 ]]; then
+        echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
+    else
+        echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
+
+        if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
+            command rm -rf "${PREFIX:-/usr}/bin/blsys"
+        fi
+
+        echo -e "\x1b[0;33m[!] \x1b[0mBinary for: \x1b[0;32m${os}-${machine} \x1b[0mnot available!" >&2
+        echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} via compile from source..."
+        compile_from_source
+    fi
+
+    if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
+        if [[ ! -x "${PREFIX:-/usr}/bin/blsys" ]]; then
+            command chmod 0755 "${PREFIX:-/usr}/bin/blsys"
+        fi
+    else
+        echo -e "\x1b[1;31m[!] \x1b[0mFailed to installing \x1b[0;32mblsys\x1b[0m" >&2
+        exit 1
+    fi
+}; download_binary "$(command uname -o)" "$(command uname -m)"
 
 export __root__="$(
     command blsys \
@@ -46,33 +132,44 @@ export __root__="$(
 
 export manifest="${__root__}/manifest.meta"; readonly manifest
 
-user_platform="$(command blsys --platform)"
-echo -ne "\x1b[1;34m[*] \x1b[0mChecking platform support: \x1b[0;32m${user_platform}\x1b[0m"
-if command blsys --platform --support "${manifest}"; then
-    echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${?}\x1b[0m"
-else
-    echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${?}\x1b[0m"
-    echo -e "\x1b[1;31m[!] \x1b[0mUnsupported platform: \x1b[0;32m${user_platform}\x1b[0m" >&2
-    exit 1
-fi
+function validate_machine() {
+    local user_platform="$(command blsys --platform)"
+    echo -ne "\x1b[1;34m[*] \x1b[0mChecking platform support: \x1b[0;32m${user_platform}\x1b[0m"
 
-euid="$(command blsys --geteuid)"
-if [[ "${user_platform}" != 'android' ]]; then
-    if [[ ${euid} -ne 0 ]]; then
-        echo -e "\x1b[1;31m[!] \x1b[0mEUID: \x1b[0;32m${euid} \x1b[0mroot required!" >&2
+    local lrc
+    command blsys --platform --support "${manifest}"
+    lrc=${?}
+
+    if [[ ${lrc} -eq 0 ]]; then
+        echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
+    else
+        echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
+        echo -e "\x1b[1;31m[!] \x1b[0mUnsupported platform: \x1b[0;32m${user_platform}\x1b[0m" >&2
         exit 1
     fi
-fi
 
-unset user_platform
-unset euid
+    local euid="$(command blsys --geteuid)"
+    if [[ "${user_platform}" != 'android' ]]; then
+        if [[ ${euid} -ne 0 ]]; then
+            echo -e "\x1b[1;31m[!] \x1b[0mEUID: \x1b[0;32m${euid} \x1b[0mroot required!" >&2
+            exit 1
+        fi
+    fi
 
-if ((
-    BASH_VERSINFO[0] < 4 ||
-    (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)
-)); then
-    echo -e "\x1b[0;33m[!] \x1b[0mWarning bash version: \x1b[0;31m${BASH_VERSION} \x1b[1;90m< \x1b[0;32mv4.4\x1b[0m" >&2
-fi
+    if ((
+        BASH_VERSINFO[0] < 4 ||
+        (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)
+    )); then
+        echo -e "\x1b[0;33m[!] \x1b[0mWarning bash version: \x1b[0;31m${BASH_VERSION} \x1b[1;90m< \x1b[0;32mv4.4\x1b[0m" >&2
+    fi
+}; validate_machine
+
+unset msgblsys
+unset -f validate_binary
+unset -f check_connection
+unset -f compile_from_source
+unset -f download_binary
+unset -f validate_machine
 
 source <(command blsys --codegen 'import')
 
@@ -84,6 +181,6 @@ fi
 echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::uninstall\x1b[0m"
 source "${__root__}/.blsys/uninstall.sh"
 blsys::uninstall "${@}"
-exit 0
+exit ${?}
 
 # Copyright (c) 2026 Senzdetta
