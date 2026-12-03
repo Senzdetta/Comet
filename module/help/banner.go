@@ -3,16 +3,12 @@
 package help
 
 import (
-    "embed"
     "fmt"
     "github.com/Senzdetta/Comet/utils/color"
 )
 
-//go:embed banner/banner.txt
-var asciiFS embed.FS
-
 func banner() {
-    data, err := asciiFS.ReadFile("banner/banner.txt")
+    data, err := bannerFS.ReadFile("banner/banner.txt")
     if err != nil {
         fmt.Printf(
             "%s[!] %sError loading banner!\n",

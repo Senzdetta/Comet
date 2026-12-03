@@ -27,7 +27,7 @@ func Execute() {
         color.N,
     )
 
-    files, err := fs.Glob(MetadataFS, "metadata/*.json")
+    files, err := fs.Glob(metadataFS, "metadata/*.json")
     if err != nil {
         fmt.Fprintf(
             os.Stderr,
@@ -38,7 +38,7 @@ func Execute() {
     }
 
     for _, file := range files {
-        data, err := MetadataFS.ReadFile(file)
+        data, err := metadataFS.ReadFile(file)
         if err != nil {
             continue
         }

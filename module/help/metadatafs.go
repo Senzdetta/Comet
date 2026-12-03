@@ -7,6 +7,6 @@ import (
 )
 
 //go:embed metadata/*
-var MetadataFS embed.FS
+var metadataFS embed.FS
 
 // Copyright (c) 2026 Senzdetta
