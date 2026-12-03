@@ -1,0 +1,191 @@
+name: Go Build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  GO_PACKAGE: .
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: amd64
+            goarm: ""
+            tag: x86_64
+            cgo: "0"
+            cc: ""
+
+          - os: linux
+            arch: arm64
+            goarm: ""
+            tag: aarch64
+            cgo: "0"
+            cc: ""
+
+          - os: linux
+            arch: "386"
+            goarm: ""
+            tag: i686
+            cgo: "0"
+            cc: ""
+
+          - os: linux
+            arch: arm
+            goarm: "7"
+            tag: armv7l
+            cgo: "0"
+            cc: ""
+
+          - os: linux
+            arch: arm
+            goarm: "6"
+            tag: armv6l
+            cgo: "0"
+            cc: ""
+
+          - os: linux
+            arch: riscv64
+            goarm: ""
+            tag: riscv64
+            cgo: "0"
+            cc: ""
+
+          - os: android
+            arch: arm64
+            goarm: ""
+            tag: aarch64
+            cgo: "1"
+            cc: "aarch64-linux-android24-clang"
+
+          - os: android
+            arch: amd64
+            goarm: ""
+            tag: x86_64
+            cgo: "1"
+            cc: "x86_64-linux-android24-clang"
+
+          - os: android
+            arch: "386"
+            goarm: ""
+            tag: i686
+            cgo: "1"
+            cc: "i686-linux-android24-clang"
+
+          - os: android
+            arch: arm
+            goarm: "7"
+            tag: armv7l
+            cgo: "1"
+            cc: "armv7a-linux-androideabi24-clang"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build binary
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          GOARM: ${{ matrix.goarm }}
+          TARGET_TAG: ${{ matrix.os }}-${{ matrix.tag }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          CGO_ENABLED: ${{ matrix.cgo }}
+          CC_NAME: ${{ matrix.cc }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${CGO_ENABLED}" = "1" ]]; then
+            NDK_ROOT="${ANDROID_NDK_LATEST_HOME:-$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)}"
+            TOOLCHAIN="${NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+
+            export CC="${TOOLCHAIN}/${CC_NAME}"
+            export CXX="${TOOLCHAIN}/${CC_NAME%clang}clang++"
+          fi
+
+          RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
+          BIN_NAME=$(printf '%s' "${RAW_NAME}" | tr '[:upper:]' '[:lower:]')
+
+          OUT_DIR="${GITHUB_WORKSPACE}/.artifact/prebuild"
+          OUT_FILE="${OUT_DIR}/${BIN_NAME}-${TARGET_TAG}"
+
+          mkdir -p "${OUT_DIR}"
+
+          (cd "${GO_PACKAGE}" && go mod tidy)
+          (cd "${GO_PACKAGE}" && go build -ldflags='-s -w' -trimpath -o "${OUT_FILE}" .)
+
+      - name: Prepare artifact path
+        env:
+          TARGET_TAG: ${{ matrix.os }}-${{ matrix.tag }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+
+          RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
+          BIN_NAME=$(printf '%s' "${RAW_NAME}" | tr '[:upper:]' '[:lower:]')
+          echo "ARTIFACT_FILE=.artifact/prebuild/${BIN_NAME}-${TARGET_TAG}" >> "${GITHUB_ENV}"
+
+      - name: Upload artifact file
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-${{ matrix.os }}-${{ matrix.tag }}
+          path: ${{ env.ARTIFACT_FILE }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: .artifact_tmp/
+
+      - name: Flatten into .artifact/prebuild/<name>-<platform>-<machine>
+        run: |
+          set -euo pipefail
+
+          rm -rf .artifact/prebuild
+          mkdir -p .artifact/prebuild
+
+          find .artifact_tmp -type f -exec mv -f {} .artifact/prebuild/ \;
+          rm -rf .artifact_tmp
+
+      - name: Commit and push .artifact/prebuild to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f .artifact/prebuild/
+
+          if git diff --cached --quiet; then
+            echo "Nothing changed to commit."
+            exit 0
+          fi
+
+          git commit -m "build: .artifact/prebuild/* binaries [skip ci]"
+          git pull --rebase origin main
+          git push origin main
