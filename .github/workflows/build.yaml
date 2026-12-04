@@ -50,13 +50,6 @@ jobs:
             cc: ""
 
           - os: linux
-            arch: arm
-            goarm: "6"
-            tag: armv6l
-            cgo: "0"
-            cc: ""
-
-          - os: linux
             arch: riscv64
             tag: riscv64
             cgo: "0"
