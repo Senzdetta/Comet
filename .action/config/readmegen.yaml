@@ -1,6 +1,6 @@
 output: README.md
 project: Comet
-version: "v0.1.20261203"
+version: "v0.1.20261204"
 language: go
 platform: linux
 license: AGPL-3.0

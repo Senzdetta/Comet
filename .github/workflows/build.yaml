@@ -1,4 +1,4 @@
-name: Go Build
+name: Go Builder
 
 on:
   push:
@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
 
 env:
-  GO_PACKAGE: .
+  GO_PROJECT: .
+  EXTRA_GO_BUILD_FLAGS: ""    # example: '-tags sqlite_omit_load_extension'
+  EXTRA_LDFLAGS: ""           # example: '-X main.version=dev'
+  EXTRA_CGO_CFLAGS: ""        # example: '-I/usr/include/custom'
+  EXTRA_CGO_LDFLAGS: ""       # example: '-lm'
 
 jobs:
   build:
@@ -54,7 +58,6 @@ jobs:
 
           - os: linux
             arch: riscv64
-            goarm: ""
             tag: riscv64
             cgo: "0"
             cc: ""
@@ -109,12 +112,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "${CGO_ENABLED}" = "1" ]]; then
+          if [[ "${CGO_ENABLED}" = '1' ]]; then
             NDK_ROOT="${ANDROID_NDK_LATEST_HOME:-$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)}"
             TOOLCHAIN="${NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
             export CC="${TOOLCHAIN}/${CC_NAME}"
             export CXX="${TOOLCHAIN}/${CC_NAME%clang}clang++"
+
+            [[ -n "${EXTRA_CGO_CFLAGS}" ]] && export CGO_CFLAGS="${EXTRA_CGO_CFLAGS}"
+            [[ -n "${EXTRA_CGO_LDFLAGS}" ]] && export CGO_LDFLAGS="${EXTRA_CGO_LDFLAGS}"
           fi
 
           RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
@@ -123,10 +129,18 @@ jobs:
           OUT_DIR="${GITHUB_WORKSPACE}/.artifact/prebuild"
           OUT_FILE="${OUT_DIR}/${BIN_NAME}-${TARGET_TAG}"
 
+          LDFLAGS='-s -w'
+          if [[ -n "${EXTRA_LDFLAGS}" ]]; then
+            LDFLAGS="${LDFLAGS} ${EXTRA_LDFLAGS}"
+          fi
+
           mkdir -p "${OUT_DIR}"
 
-          (cd "${GO_PACKAGE}" && go mod tidy)
-          (cd "${GO_PACKAGE}" && go build -ldflags='-s -w' -trimpath -o "${OUT_FILE}" .)
+          (
+            cd "${GO_PROJECT}"
+            go mod tidy
+            go build -ldflags="${LDFLAGS}" -trimpath ${EXTRA_GO_BUILD_FLAGS} -o "${OUT_FILE}" .
+          )
 
       - name: Prepare artifact path
         env:
@@ -137,7 +151,7 @@ jobs:
 
           RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
           BIN_NAME=$(printf '%s' "${RAW_NAME}" | tr '[:upper:]' '[:lower:]')
-          echo "ARTIFACT_FILE=.artifact/prebuild/${BIN_NAME}-${TARGET_TAG}" >> "${GITHUB_ENV}"
+          echo -e "ARTIFACT_FILE=.artifact/prebuild/${BIN_NAME}-${TARGET_TAG}" >> "${GITHUB_ENV}"
 
       - name: Upload artifact file
         uses: actions/upload-artifact@v4
@@ -177,15 +191,16 @@ jobs:
       - name: Commit and push .artifact/prebuild to main
         run: |
           set -euo pipefail
+
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
           git add -f .artifact/prebuild/
 
           if git diff --cached --quiet; then
-            echo "Nothing changed to commit."
+            echo 'Nothing changed to commit.'
             exit 0
           fi
 
           git commit -m "build: .artifact/prebuild/* binaries [skip ci]"
-          git pull --rebase origin main
           git push origin main
