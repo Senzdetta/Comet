@@ -8,10 +8,10 @@ on:
 
 env:
   GO_PROJECT: .
-  EXTRA_GO_BUILD_FLAGS: ""    # example: '-tags sqlite_omit_load_extension'
-  EXTRA_LDFLAGS: ""           # example: '-X main.version=dev'
-  EXTRA_CGO_CFLAGS: ""        # example: '-I/usr/include/custom'
-  EXTRA_CGO_LDFLAGS: ""       # example: '-lm'
+  EXTRA_GO_BUILD_FLAGS: "" # example: '-tags sqlite_omit_load_extension'
+  EXTRA_LDFLAGS: "" # example: '-X main.version=dev'
+  EXTRA_CGO_CFLAGS: "" # example: '-I/usr/include/custom'
+  EXTRA_CGO_LDFLAGS: "" # example: '-lm'
 
 jobs:
   build:
@@ -193,16 +193,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
 
-          git pull --rebase origin main
           git add -f .artifact/prebuild/
-
           if git diff --cached --quiet; then
             echo 'Nothing changed to commit.'
             exit 0
           fi
 
-          git commit -m "build: .artifact/prebuild/* binaries [skip ci]"
+          git commit -m 'build: .artifact/prebuild/* binaries [skip ci]'
+          git pull --rebase origin main
           git push origin main
