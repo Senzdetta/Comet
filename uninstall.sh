@@ -15,6 +15,7 @@ function validate_binary() {
         'chmod'
         'rm'
         'mkdir'
+        'getconf'
     )
 
     local bin
@@ -27,7 +28,7 @@ function validate_binary() {
 }; validate_binary
 
 function check_connection() {
-    local url="raw.githubusercontent.com/SenzdettaCore/blsys/main/LICENSE"
+    local url="raw.githubusercontent.com/SenzdettaCore/blsys/main/README.md"
     echo -ne "\x1b[1;34m[*] \x1b[0mChecking connection..."
 
     command curl \
@@ -48,7 +49,10 @@ function check_connection() {
 }; check_connection
 
 if [[ ! -d "${PREFIX:-/usr}/bin" ]]; then
-    command mkdir -p "${PREFIX:-/usr}/bin"
+    command mkdir -p "${PREFIX:-/usr}/bin" || {
+        echo -e "\x1b[1;31m[!] \x1b[0mFailed to create directory: \x1b[0;32m${PREFIX:-/usr}/bin\x1b[0m" >&2
+        exit 1
+    }
 fi
 
 msgblsys='Updating'
@@ -61,8 +65,10 @@ function compile_from_source() {
     local url="github.com/SenzdettaCore/blsys@latest"
 
     if ! command -v go > /dev/null 2>&1; then
-        echo -e "\x1b[1;31m[!] \x1b[0mGolang is not installed!" >&2
-        echo -e "\x1b[1;31m[!] \x1b[0mPlease installing first!" >&2
+        {
+            echo -e "\x1b[1;31m[!] \x1b[0mGolang is not installed!"
+            echo -e "\x1b[1;31m[!] \x1b[0mPlease installing first!"
+        } >&2
         exit 1
     fi
 
@@ -80,17 +86,28 @@ function compile_from_source() {
 }
 
 function download_binary() {
-    local os="${1,,}"
-    local machine="${2,,}"
-    machine="${machine#*/}"
+    local os="${1,,}"; os="${os#*/}"
+    local machine="${2,,}"; machine="${machine#*/}"
+    local kernel="${3,,}"
 
     case "${machine}" in
         'arm64' | 'aarch64') machine='aarch64' ;;
-        'armv7l' | 'armv7a' | 'armv8l' | 'armv8a' | 'armhf') machine='armv7l' ;;
         'armv6l' | 'armv6a') machine='armv6l' ;;
-        '386' | 'i686') machine='i686' ;;
+        'arm' | 'arm32' | 'armv7l' | 'armv7a' | 'armhf') machine='armv7l' ;;
+        'armv8l' | 'armv8a')
+            if [[ "${kernel}" == '32' ]]; then
+                machine='armv7l'
+            elif [[ "${kernel}" == '64' ]]; then
+                machine='aarch64'
+            else
+                machine="${machine}"
+            fi
+            ;;
+        '386' | 'i386' | 'i686') machine='i686' ;;
         'amd64' | 'x86_64') machine='x86_64' ;;
         'riscv' | 'riscv32') machine='riscv' ;;
+        'mips' | 'mips32' | 'mipseb') machine='mips' ;;
+        'mipsle' | 'mips32le' | 'mips32el') machine='mipsle' ;;
     esac
 
     local url="github.com/SenzdettaCore/blsys/releases/download/latest/blsys-${os}-${machine}"
@@ -106,7 +123,9 @@ function download_binary() {
         echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
 
         if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
-            command rm -rf "${PREFIX:-/usr}/bin/blsys"
+            command rm -rf "${PREFIX:-/usr}/bin/blsys" || {
+                echo -e "\x1b[1;31m[!] \x1b[0mFailed to remove: \x1b[0;32m${PREFIX:-/usr}/bin/blsys\x1b[0m" >&2
+            }
         fi
 
         echo -e "\x1b[0;33m[!] \x1b[0mBinary for: \x1b[0;32m${os}-${machine} \x1b[0mnot available!" >&2
@@ -116,13 +135,15 @@ function download_binary() {
 
     if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
         if [[ ! -x "${PREFIX:-/usr}/bin/blsys" ]]; then
-            command chmod 0755 "${PREFIX:-/usr}/bin/blsys"
+            command chmod 0755 "${PREFIX:-/usr}/bin/blsys" || {
+                echo -e "\x1b[1;31m[!] \x1b[0mFailed to set permission: \x1b[0;32m0755 \x1b[1;90m-> \x1b[0;32m${PREFIX:-/usr}/bin/blsys\x1b[0m" >&2
+            }
         fi
     else
         echo -e "\x1b[1;31m[!] \x1b[0mFailed to installing \x1b[0;32mblsys\x1b[0m" >&2
         exit 1
     fi
-}; download_binary "$(command uname -o)" "$(command uname -m)"
+}; download_binary "$(command uname -o)" "$(command uname -m)" "$(command getconf 'LONG_BIT')"
 
 export __root__="$(
     command blsys \
