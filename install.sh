@@ -93,7 +93,7 @@ function download_binary() {
         'riscv' | 'riscv32') machine='riscv' ;;
     esac
 
-    local url="raw.githubusercontent.com/SenzdettaCore/blsys/main/.artifact/prebuild/blsys-${os}-${machine}"
+    local url="github.com/SenzdettaCore/blsys/releases/download/latest/blsys-${os}-${machine}"
 
     echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
 

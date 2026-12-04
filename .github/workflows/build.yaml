@@ -10,7 +10,7 @@ env:
   GO_PROJECT: .
   EXTRA_GO_BUILD_FLAGS: "" # example: '-tags sqlite_omit_load_extension'
   EXTRA_LDFLAGS: "" # example: '-X main.version=dev'
-  EXTRA_CGO_CFLAGS: "" # example: '-I/usr/include/custom'
+  EXTRA_CGO_CFLAGS: "" # example: '-I /usr/include/custom'
   EXTRA_CGO_LDFLAGS: "" # example: '-lm'
 
 jobs:
@@ -126,7 +126,7 @@ jobs:
           RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
           BIN_NAME=$(printf '%s' "${RAW_NAME}" | tr '[:upper:]' '[:lower:]')
 
-          OUT_DIR="${GITHUB_WORKSPACE}/.artifact/prebuild"
+          OUT_DIR="${GITHUB_WORKSPACE}/release-assets"
           OUT_FILE="${OUT_DIR}/${BIN_NAME}-${TARGET_TAG}"
 
           LDFLAGS='-s -w'
@@ -151,7 +151,7 @@ jobs:
 
           RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
           BIN_NAME=$(printf '%s' "${RAW_NAME}" | tr '[:upper:]' '[:lower:]')
-          echo -e "ARTIFACT_FILE=.artifact/prebuild/${BIN_NAME}-${TARGET_TAG}" >> "${GITHUB_ENV}"
+          echo -e "ARTIFACT_FILE=release-assets/${BIN_NAME}-${TARGET_TAG}" >> "${GITHUB_ENV}"
 
       - name: Upload artifact file
         uses: actions/upload-artifact@v4
@@ -170,38 +170,42 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
-          path: .artifact_tmp/
+          path: downloaded_artifacts/
 
-      - name: Flatten into .artifact/prebuild/<name>-<platform>-<machine>
+      - name: Collect binaries into release-assets
         run: |
           set -euo pipefail
 
-          rm -rf .artifact/prebuild
-          mkdir -p .artifact/prebuild
+          rm -rf release-assets
+          mkdir -p release-assets
 
-          find .artifact_tmp -type f -exec mv -f {} .artifact/prebuild/ \;
-          rm -rf .artifact_tmp
+          find downloaded_artifacts -type f -exec mv -f {} release-assets/ \;
 
-      - name: Commit and push .artifact/prebuild to main
+          rm -rf downloaded_artifacts
+          ls -lh release-assets/
+
+      - name: Reset and publish latest release with gh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
 
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          (
+            cd release-assets
+            sha256sum * > sha256sums.txt
+          )
 
-          git add -f .artifact/prebuild/
-          if git diff --cached --quiet; then
-            echo 'Nothing changed to commit.'
-            exit 0
-          fi
+          gh release delete latest --yes || true
+          git push origin --delete latest || true
 
-          git commit -m 'build: .artifact/prebuild/* binaries [skip ci]'
-          git pull --rebase origin main
-          git push origin main
+          gh release create latest release-assets/* \
+            --title "Latest" \
+            --notes "Automated prebuilt binaries for commit \`${COMMIT_SHA}\`." \
+            --latest
+
+          rm -rf release-assets
