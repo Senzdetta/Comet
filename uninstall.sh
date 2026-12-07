@@ -202,6 +202,43 @@ fi
 echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::uninstall\x1b[0m"
 source "${__root__}/.blsys/uninstall.sh"
 blsys::uninstall "${@}"
-exit ${?}
+rc=${?}
+
+set +T 2>/dev/null || true
+trap - DEBUG ERR RETURN EXIT 2>/dev/null || true
+
+function postfunc_untrap_signals() {
+    local -a extra=(
+        'EXIT'
+        'ERR'
+        'DEBUG'
+        'RETURN'
+        'HUP'
+        'INT'
+        'QUIT'
+        'TERM'
+        'USR1'
+        'USR2'
+        'PIPE'
+        'ALRM'
+        'CHLD'
+        'CONT'
+        'TSTP'
+        'WINCH'
+    )
+
+    local sig
+    for sig in $(
+        compgen -A signal 2>/dev/null || true
+    ) "${extra[@]}"; do
+        if [[ ${sig} == 'SIGJUNK'* ]]; then
+            continue
+        fi
+        trap - "${sig}" 2>/dev/null || true
+    done
+}; postfunc_untrap_signals
+unset -f postfunc_untrap_signals
+
+exit ${rc}
 
 # Copyright (c) 2026 Senzdetta
