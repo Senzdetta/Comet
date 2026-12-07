@@ -4,7 +4,7 @@ package vcore
 
 const (
     Name = "Comet"
-    Version = "v0.1.20261207"
+    Version = "v0.1.20261208"
     Developer = "Senzdetta"
     Homepage = "https://github.com/Senzdetta/Comet"
 )

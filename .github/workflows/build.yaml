@@ -1,17 +1,10 @@
-name: Go Builder
+name: Comet Builder
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
-
-env:
-  GO_PROJECT: .
-  EXTRA_GO_BUILD_FLAGS: ""
-  EXTRA_LDFLAGS: ""
-  EXTRA_CGO_CFLAGS: ""
-  EXTRA_CGO_LDFLAGS: ""
 
 jobs:
   build:
@@ -51,6 +44,7 @@ jobs:
 
           - os: linux
             arch: riscv64
+            goarm: ""
             tag: riscv64
             cgo: "0"
             cc: ""
@@ -111,9 +105,6 @@ jobs:
 
             export CC="${TOOLCHAIN}/${CC_NAME}"
             export CXX="${TOOLCHAIN}/${CC_NAME%clang}clang++"
-
-            [[ -n "${EXTRA_CGO_CFLAGS}" ]] && export CGO_CFLAGS="${EXTRA_CGO_CFLAGS}"
-            [[ -n "${EXTRA_CGO_LDFLAGS}" ]] && export CGO_LDFLAGS="${EXTRA_CGO_LDFLAGS}"
           fi
 
           RAW_NAME="${REPO_NAME:-$(basename "${PWD}")}"
@@ -122,18 +113,15 @@ jobs:
           OUT_DIR="${GITHUB_WORKSPACE}/release-assets"
           OUT_FILE="${OUT_DIR}/${BIN_NAME}-${TARGET_TAG}"
 
-          LDFLAGS='-s -w'
-          if [[ -n "${EXTRA_LDFLAGS}" ]]; then
-            LDFLAGS="${LDFLAGS} ${EXTRA_LDFLAGS}"
-          fi
-
           mkdir -p "${OUT_DIR}"
 
-          (
-            cd "${GO_PROJECT}"
-            go mod tidy
-            go build -buildvcs='false' -ldflags="${LDFLAGS}" -trimpath ${EXTRA_GO_BUILD_FLAGS} -o "${OUT_FILE}" .
-          )
+          go mod tidy
+          go build \
+            -buildvcs='false' \
+            -ldflags='-s -w' \
+            -trimpath \
+            -o "${OUT_FILE}" \
+            .
 
       - name: Prepare artifact path
         env:
