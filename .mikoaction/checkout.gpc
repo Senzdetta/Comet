@@ -1,0 +1,33 @@
+checkout: {
+    'ruby/gitignore' -> '.action/gitignore.rb'
+    'ruby/gitattributes' -> '.action/gitattributes.rb'
+    'ruby/iugen' -> '.action/iugen.rb'
+    'ruby/disclaimergen' -> '.action/disclaimergen.rb'
+    'ruby/whymd' -> '.action/whymd.rb'
+    'ruby/vscode_settings' -> '.action/vscode_settings.rb'
+    'ruby/blsys' -> '.action/blsys.rb'
+
+    'ruby/creditsgen' -> '.action/creditsgen.rb'
+    'ruby/srmdup' -> '.action/srmdup.rb'
+
+    'ruby/moregen' -> '.action/moregen.rb'
+    'ruby/vergen' -> '.action/vergen.rb'
+    'ruby/readmegen' -> '.action/readmegen.rb'
+}
+
+execute: {
+    'gitignore.rb'
+    'gitattributes.rb'
+    'iugen.rb'
+    'disclaimergen.rb'
+    'whymd.rb'
+    'vscode_settings.rb'
+    'blsys.rb'
+
+    'creditsgen.rb'
+    'srmdup.rb'
+
+    'moregen.rb'
+    'vergen.rb'
+    'readmegen.rb'
+}

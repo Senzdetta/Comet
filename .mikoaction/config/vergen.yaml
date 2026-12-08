@@ -1,0 +1,7 @@
+- File: .mikoaction/config/readmegen.yaml
+  replace: "version: "
+  new: '"{newstr}"'
+
+- File: utils/vcore/variable.go
+  replace: "Version = "
+  new: '"{newstr}"'
