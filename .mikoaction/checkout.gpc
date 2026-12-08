@@ -1,18 +1,18 @@
 checkout: {
-    'ruby/gitignore' -> '.action/gitignore.rb'
-    'ruby/gitattributes' -> '.action/gitattributes.rb'
-    'ruby/iugen' -> '.action/iugen.rb'
-    'ruby/disclaimergen' -> '.action/disclaimergen.rb'
-    'ruby/whymd' -> '.action/whymd.rb'
-    'ruby/vscode_settings' -> '.action/vscode_settings.rb'
-    'ruby/blsys' -> '.action/blsys.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/gitignore/gitignore.rb' -> '.action/gitignore.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/gitattributes/gitattributes.rb' -> '.action/gitattributes.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/iugen/iugen.rb' -> '.action/iugen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/disclaimergen/disclaimergen.rb' -> '.action/disclaimergen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/whymd/whymd.rb' -> '.action/whymd.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/vscode_settings/vscode_settings.rb' -> '.action/vscode_settings.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/blsys/blsys.rb' -> '.action/blsys.rb'
 
-    'ruby/creditsgen' -> '.action/creditsgen.rb'
-    'ruby/srmdup' -> '.action/srmdup.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/creditsgen/creditsgen.rb' -> '.action/creditsgen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/srmdup/srmdup.rb' -> '.action/srmdup.rb'
 
-    'ruby/moregen' -> '.action/moregen.rb'
-    'ruby/vergen' -> '.action/vergen.rb'
-    'ruby/readmegen' -> '.action/readmegen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/moregen/moregen.rb' -> '.action/moregen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/vergen/vergen.rb' -> '.action/vergen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/gitpusher_actions/main/ruby/readmegen/readmegen.rb' -> '.action/readmegen.rb'
 }
 
 execute: {
