@@ -87,7 +87,7 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Build binary
+      - name: Build Project
         env:
           GOOS: ${{ matrix.os }}
           GOARCH: ${{ matrix.arch }}
@@ -169,7 +169,7 @@ jobs:
           rm -rf downloaded_artifacts
           ls -lh release-assets/
 
-      - name: Reset and publish latest release with gh
+      - name: Reset and publish latest release
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT_SHA: ${{ github.sha }}
