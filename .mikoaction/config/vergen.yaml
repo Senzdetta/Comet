@@ -1,4 +1,4 @@
-- File: .action/config/readmegen.yaml
+- File: .mikoaction/config/readmegen.yaml
   replace: "version: "
   new: '"{newstr}"'
 

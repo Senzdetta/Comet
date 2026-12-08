@@ -1,4 +1,4 @@
-.action/** linguist-vendored
+.mikoaction/** linguist-vendored
 .blsys/** linguist-vendored
 .vscode/** linguist-vendored
 
