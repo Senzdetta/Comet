@@ -70,9 +70,6 @@ function compile_from_source() {
     local -a esepkgs=(
         'git'
         'bash'
-        'go'
-        'clang'
-        'lld'
     )
 
     local cl
@@ -88,10 +85,10 @@ function compile_from_source() {
 
     echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
 
-    command mkdir -p "${TEMPDIR:-${PREFIX:-}}/tmp"
+    command mkdir -p "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
 
     command git clone --depth 1 "https://${url}.git" "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys" > /dev/null 2>&1
-    command bash "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys/install.sh"
+    __blsys_install_sh_no_output__=true command bash "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys/install.sh"
     local lrc=${?}
 
     command rm -rf "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
