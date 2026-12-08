@@ -21,7 +21,10 @@ function validate_binary() {
     local bin
     for bin in "${binary[@]}"; do
         if ! command -v ${bin} > /dev/null 2>&1; then
-            echo -e "\x1b[1;31m[!] \x1b[0mBinary: \x1b[0;32m${bin} \x1b[0mnot found!" >&2
+            {
+                echo -e "\x1b[1;31m[!] \x1b[0mCommand: \x1b[0;32m${bin} \x1b[0mnot found!"
+                echo -e "\x1b[1;31m[!] \x1b[0mPlease install it first!"
+            } >&2
             exit 1
         fi
     done
@@ -62,20 +65,36 @@ if ! command -v blsys > /dev/null 2>&1; then
 fi
 
 function compile_from_source() {
-    local url="github.com/SenzdettaCore/blsys@latest"
+    local url="github.com/SenzdettaCore/blsys"
 
-    if ! command -v go > /dev/null 2>&1; then
-        {
-            echo -e "\x1b[1;31m[!] \x1b[0mGolang is not installed!"
-            echo -e "\x1b[1;31m[!] \x1b[0mPlease installing first!"
-        } >&2
-        exit 1
-    fi
+    local -a esepkgs=(
+        'git'
+        'bash'
+        'go'
+        'clang'
+        'lld'
+    )
+
+    local cl
+    for cl in "${esepkgs[@]}"; do
+        if ! command -v "${cl}" > /dev/null 2>&1; then
+            {
+                echo -e "\x1b[1;31m[!] \x1b[0mCommand: \x1b[0;32m${cl^} \x1b[0mnot found!"
+                echo -e "\x1b[1;31m[!] \x1b[0mPlease install it first!"
+            } >&2
+            exit 1
+        fi
+    done
 
     echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
 
-    GOPROXY='direct' GOBIN="${PREFIX:-/usr}/bin" command go install -ldflags='-s -w' -trimpath "${url}" > /dev/null 2>&1
+    command mkdir -p "${TEMPDIR:-${PREFIX:-}}/tmp"
+
+    command git clone --depth 1 "https://${url}.git" "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys" > /dev/null 2>&1
+    __blsys_install_sh_no_output__=true command bash "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys/install.sh"
     local lrc=${?}
+
+    command rm -rf "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
 
     if [[ ${lrc} -eq 0 ]]; then
         echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
