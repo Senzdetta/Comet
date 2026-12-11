@@ -1,6 +1,6 @@
 function blsys::install() {
     import "(
-        universe
+        imod:universe
     )"
 
     while [[ ${#} -gt 0 ]]; do 

@@ -1,6 +1,6 @@
 function blsys::uninstall() {
     import "(
-        universe
+        imod:universe
     )"
 
     while [[ ${#} -gt 0 ]]; do 
