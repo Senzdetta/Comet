@@ -3,6 +3,7 @@ checkout: {
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/ruby/gitattributes.rb' -> '.mikoaction/gitattributes.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/ruby/iugen.rb' -> '.mikoaction/iugen.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/ruby/disclaimergen.rb' -> '.mikoaction/disclaimergen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/ruby/ghwgen.rb' -> '.mikoaction/ghwgen.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/ruby/whymd.rb' -> '.mikoaction/whymd.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/ruby/vscode_settings.rb' -> '.mikoaction/vscode_settings.rb'
 
@@ -21,6 +22,7 @@ execute: {
     'gitattributes.rb'
     'iugen.rb'
     'disclaimergen.rb'
+    'ghwgen.rb'
     'whymd.rb'
     'vscode_settings.rb'
 
