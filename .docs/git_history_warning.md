@@ -1,5 +1,4 @@
 # GIT HISTORY WARNING
-
 This repository is periodically cleaned up—including Git object pruning, commit history rewrites, and force pushes.
 
 ## Potential Impacts
