@@ -1,14 +1,18 @@
 .mikoaction/** linguist-vendored
 .blsys/** linguist-vendored
 .vscode/** linguist-vendored
+.resdata/** linguist-vendored
 
 vendor/** linguist-vendored
 
 install.sh linguist-vendored
 uninstall.sh linguist-vendored
 manifest.meta linguist-vendored
+packages.bspec linguist-vendored
+
 go.mod linguist-vendored
 go.sum linguist-vendored
+
 requirements.txt linguist-vendored
 dub.json linguist-vendored
 pubspec.yaml linguist-vendored
