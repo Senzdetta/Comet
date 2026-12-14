@@ -14,8 +14,10 @@ function blsys::uninstall() {
     format::argsfmt '--home' "${HOME}"
     format::argsfmt --print-endline
 
-    command blsys --remove "${__bindir__}/${__appname__}"
-    command blsys --remove "${__root__}"
+    iofs::remove "(
+        ${__bindir__}/${__appname__}
+        ${__root__}
+    )"
 
     trap - ERR EXIT
 }; readonly -f blsys::uninstall
