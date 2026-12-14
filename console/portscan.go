@@ -21,7 +21,7 @@ func (c Portscan) Execute(args []string) {
     ip := args[2]
     start := 1
     end := 65535
-    protocol := "tcp,udp,sctp"
+    protocol := "tcp"
     only := ""
     threads := "100"
     timeout := "500"
