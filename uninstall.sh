@@ -220,8 +220,8 @@ source "${__root__}/.blsys/uninstall.sh"
 blsys::uninstall "${@}"
 rc=${?}
 
-set +T 2>/dev/null || true
-trap - DEBUG ERR RETURN EXIT 2>/dev/null || true
+set +T 2>/dev/null || builtin true
+trap - DEBUG ERR RETURN EXIT 2>/dev/null || builtin true
 
 function postfunc_untrap_signals() {
     local -a extra=(
@@ -245,15 +245,14 @@ function postfunc_untrap_signals() {
 
     local sig
     for sig in $(
-        compgen -A signal 2>/dev/null || true
+        compgen -A signal 2>/dev/null || builtin true
     ) "${extra[@]}"; do
         if [[ ${sig} == 'SIGJUNK'* ]]; then
             continue
         fi
         trap - "${sig}" 2>/dev/null || true
     done
-}; postfunc_untrap_signals
-unset -f postfunc_untrap_signals
+}; postfunc_untrap_signals; unset -f postfunc_untrap_signals
 
 exit ${rc}
 
