@@ -167,14 +167,15 @@ export __root__="$(
         --rtt 0
 )"; readonly __root__
 
-export manifest="${__root__}/manifest.meta"; readonly manifest
+export __manifest__="${__root__}/manifest.meta"; readonly __manifest__
+export __bspec__="${__root__}/packages.bspec"; readonly __bspec__
 
 function validate_machine() {
     local user_platform="$(command blsys --platform)"
     echo -ne "\x1b[1;34m[*] \x1b[0mChecking platform support: \x1b[0;32m${user_platform}\x1b[0m"
 
     local lrc
-    command blsys --platform --support "${manifest}"
+    command blsys --platform --support "${__manifest__}"
     lrc=${?}
 
     if [[ ${lrc} -eq 0 ]]; then
@@ -217,6 +218,12 @@ fi
 
 echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::uninstall\x1b[0m"
 source "${__root__}/.blsys/uninstall.sh"
+
+if ! declare -F blsys::uninstall > /dev/null 2>&1; then
+    echo -e "\x1b[1;31m[!] \x1b[0mSymbol: \x1b[0;32mblsys::uninstall \x1b[0mnot found!"
+    exit 1
+fi
+
 blsys::uninstall "${@}"
 rc=${?}
 
