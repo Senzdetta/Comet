@@ -1,4 +1,2 @@
-if [[ "${__depmode__}" == 'install' ]]; then
-    install 'golang::golang-go::go'
-    install 'iputils-ping::iputils::-'
-fi
+install 'golang::golang-go::go'
+install 'iputils-ping::iputils::-'
