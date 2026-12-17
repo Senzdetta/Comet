@@ -10,6 +10,7 @@ fi
 
 function validate_binary() {
     local -a binary=(
+        'bash'
         'uname'
         'curl'
         'chmod'
@@ -19,15 +20,21 @@ function validate_binary() {
     )
 
     local bin
+    local missing=()
+
     for bin in "${binary[@]}"; do
-        if ! command -v ${bin} > /dev/null 2>&1; then
-            {
-                echo -e "\x1b[1;31m[!] \x1b[0mCommand: \x1b[0;32m${bin} \x1b[0mnot found!"
-                echo -e "\x1b[1;31m[!] \x1b[0mPlease install it first!"
-            } >&2
-            exit 1
+        if ! command -v "${bin}" > /dev/null 2>&1; then
+            missing+=("${bin}")
         fi
     done
+
+    if [[ "${#missing[@]}" -gt 0 ]]; then
+        {
+            echo -e "\x1b[1;31m[!] \x1b[0mCommand: \x1b[0;32m${missing[*]} \x1b[0mnot found!"
+            echo -e "\x1b[1;31m[!] \x1b[0mMake sure you have installed it!"
+        } >&2
+        exit 1
+    fi
 }; validate_binary
 
 function check_connection() {
@@ -64,34 +71,61 @@ if ! command -v blsys > /dev/null 2>&1; then
     echo -e "\x1b[0;33m[!] \x1b[0mBuild system: \x1b[0;32mblsys \x1b[0mnot installed!" >&2
 fi
 
-function compile_from_source() {
-    local url="github.com/SenzdettaCore/blsys"
+function detect_libc() {
+    if [[ "$(command uname -o 2>/dev/null)" = "Android" ]]; then
+        echo "bionic"
+        return
+    fi
 
-    local -a esepkgs=(
-        'git'
-        'bash'
-    )
+    if command getconf 'GNU_LIBC_VERSION' > /dev/null 2>&1; then
+        echo "gnu"
+        return
+    fi
 
-    local cl
-    for cl in "${esepkgs[@]}"; do
-        if ! command -v "${cl}" > /dev/null 2>&1; then
-            {
-                echo -e "\x1b[1;31m[!] \x1b[0mCommand: \x1b[0;32m${cl^} \x1b[0mnot found!"
-                echo -e "\x1b[1;31m[!] \x1b[0mPlease install it first!"
-            } >&2
-            exit 1
+    local f
+    for f in '/lib/ld-musl-'*; do
+        if [[ -e "${f}" ]]; then
+            echo "musl"
+            return
         fi
     done
 
+    echo "unknown"
+}
+
+function compile_from_source() {
+    local url="github.com/SenzdettaCore/blsys"
+
+    local -a binary=(
+        'git'
+    )
+
+    local bin
+    local missing=()
+
+    for bin in "${binary[@]}"; do
+        if ! command -v "${bin}" > /dev/null 2>&1; then
+            missing+=("${bin}")
+        fi
+    done
+
+    if [[ "${#missing[@]}" -gt 0 ]]; then
+        {
+            echo -e "\x1b[1;31m[!] \x1b[0mCommand: \x1b[0;32m${missing[*]} \x1b[0mnot found!"
+            echo -e "\x1b[1;31m[!] \x1b[0mMake sure you have installed it!"
+        } >&2
+        exit 1
+    fi
+
     echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
 
-    command mkdir -p "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
+    command mkdir -p "${TMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
 
-    command git clone --depth 1 "https://${url}.git" "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys" > /dev/null 2>&1
-    __blsys_install_sh_no_output__=true command bash "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys/install.sh"
+    command git clone --depth 1 "https://${url}.git" "${TMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys" > /dev/null 2>&1
+    __blsys_install_sh_no_output__=true command bash "${TMPDIR:-${PREFIX:-}}/tmp/blsys-install-state/blsys/install.sh"
     local lrc=${?}
 
-    command rm -rf "${TEMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
+    command rm -rf "${TMPDIR:-${PREFIX:-}}/tmp/blsys-install-state"
 
     if [[ ${lrc} -eq 0 ]]; then
         echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
@@ -102,51 +136,64 @@ function compile_from_source() {
 }
 
 function download_binary() {
-    local os="${1,,}"; os="${os#*/}"
+    local is_musl=false
+
+    local os="${1,,}"
+    os="${os#*/}"
+
     local machine="${2,,}"; machine="${machine#*/}"
     local kernel="${3,,}"
 
-    case "${machine}" in
-        'arm64' | 'aarch64') machine='aarch64' ;;
-        'armv6l' | 'armv6a') machine='armv6l' ;;
-        'arm' | 'arm32' | 'armv7l' | 'armv7a' | 'armhf') machine='armv7l' ;;
-        'armv8l' | 'armv8a')
-            if [[ "${kernel}" == '32' ]]; then
-                machine='armv7l'
-            elif [[ "${kernel}" == '64' ]]; then
-                machine='aarch64'
-            else
-                machine="${machine}"
-            fi
-            ;;
-        '386' | 'i386' | 'i686') machine='i686' ;;
-        'amd64' | 'x86_64') machine='x86_64' ;;
-        'riscv' | 'riscv32') machine='riscv' ;;
-        'mips' | 'mips32' | 'mipseb') machine='mips' ;;
-        'mipsle' | 'mips32le' | 'mips32el') machine='mipsle' ;;
-    esac
-
-    local url="github.com/SenzdettaCore/blsys/releases/download/latest/blsys-${os}-${machine}"
-
-    echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
-
-    command curl -sfL "https://${url}" -o "${PREFIX:-/usr}/bin/blsys" > /dev/null 2>&1
-    local lrc=${?}
-
-    if [[ ${lrc} -eq 0 ]]; then
-        echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
-    else
-        echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
-
-        if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
-            command rm -rf "${PREFIX:-/usr}/bin/blsys" || {
-                echo -e "\x1b[1;31m[!] \x1b[0mFailed to remove: \x1b[0;32m${PREFIX:-/usr}/bin/blsys\x1b[0m" >&2
-            }
-        fi
-
-        echo -e "\x1b[0;33m[!] \x1b[0mBinary for: \x1b[0;32m${os}-${machine} \x1b[0mnot available!" >&2
+    local libc="$(detect_libc)"
+    if [[ "${libc}" == 'musl' ]]; then
+        echo -e "\x1b[0;33m[!] \x1b[0mPrebuilt binaries are not available for musl!" >&2
         echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} via compile from source..."
         compile_from_source
+        is_musl=true
+    fi
+
+    if [[ "${is_musl}" != true ]]; then
+        case "${machine}" in
+            'arm64' | 'aarch64') machine='aarch64' ;;
+            'armv6l' | 'armv6a') machine='armv6l' ;;
+            'arm' | 'arm32' | 'armv7l' | 'armv7a' | 'armhf') machine='armv7l' ;;
+            'armv8l' | 'armv8a')
+                if [[ "${kernel}" == '32' ]]; then
+                    machine='armv7l'
+                elif [[ "${kernel}" == '64' ]]; then
+                    machine='aarch64'
+                else
+                    machine="${machine}"
+                fi
+                ;;
+            '386' | 'i386' | 'i686') machine='i686' ;;
+            'amd64' | 'x86_64') machine='x86_64' ;;
+            'riscv' | 'riscv32') machine='riscv' ;;
+            'mips' | 'mips32' | 'mipseb') machine='mips' ;;
+            'mipsle' | 'mips32le' | 'mips32el') machine='mipsle' ;;
+        esac
+
+        local url="github.com/SenzdettaCore/blsys/releases/download/latest/blsys-${os}-${machine}"
+        echo -ne "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32m${url}\x1b[0m"
+
+        command curl -sfL "https://${url}" -o "${PREFIX:-/usr}/bin/blsys" > /dev/null 2>&1
+        local lrc=${?}
+
+        if [[ ${lrc} -eq 0 ]]; then
+            echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
+        else
+            echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
+
+            if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
+                command rm -rf "${PREFIX:-/usr}/bin/blsys" || {
+                    echo -e "\x1b[1;31m[!] \x1b[0mFailed to remove: \x1b[0;32m${PREFIX:-/usr}/bin/blsys\x1b[0m" >&2
+                }
+            fi
+
+            echo -e "\x1b[0;33m[!] \x1b[0mBinary for: \x1b[0;32m${os}-${machine} \x1b[0mnot available!" >&2
+            echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} via compile from source..."
+            compile_from_source
+        fi
     fi
 
     if [[ -f "${PREFIX:-/usr}/bin/blsys" ]]; then
@@ -205,27 +252,30 @@ function validate_machine() {
 unset msgblsys
 unset -f validate_binary
 unset -f check_connection
+unset -f detect_libc
 unset -f compile_from_source
 unset -f download_binary
 unset -f validate_machine
 
-source <(command blsys --codegen 'import')
+: '[ Initcaller ]'; {
+    source <(command blsys --codegen 'import')
 
-if [[ ! -f "${__root__}/.blsys/install.sh" ]]; then
-    echo -e "\x1b[1;31m[!] \x1b[0mFile: \x1b[0;32m${__root__}/.blsys/install.sh \x1b[0mnot found!" >&2
-    exit 1
-fi
+    if [[ ! -f "${__root__}/.blsys/install.sh" ]]; then
+        echo -e "\x1b[1;31m[!] \x1b[0mFile: \x1b[0;32m${__root__}/.blsys/install.sh \x1b[0mnot found!" >&2
+        exit 1
+    fi
 
-echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::install\x1b[0m"
-source "${__root__}/.blsys/install.sh"
+    echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::install\x1b[0m"
+    source "${__root__}/.blsys/install.sh"
 
-if ! declare -F blsys::install > /dev/null 2>&1; then
-    echo -e "\x1b[1;31m[!] \x1b[0mSymbol: \x1b[0;32mblsys::install \x1b[0mnot found!"
-    exit 1
-fi
+    if ! declare -F blsys::install > /dev/null 2>&1; then
+        echo -e "\x1b[1;31m[!] \x1b[0mSymbol: \x1b[0;32mblsys::install \x1b[0mnot found!" >&2
+        exit 1
+    fi
 
-blsys::install "${@}"
-rc=${?}
+    blsys::install "${@}"
+    rc=${?}
+}
 
 set +T 2>/dev/null || builtin true
 trap - DEBUG ERR RETURN EXIT 2>/dev/null || builtin true
