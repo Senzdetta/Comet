@@ -146,7 +146,7 @@ function download_binary() {
 
     local libc="$(detect_libc)"
     if [[ "${libc}" == 'musl' ]]; then
-        echo -e "\x1b[0;33m[!] \x1b[0mPrebuilt binaries are not available for musl!" >&2
+        echo -e "\x1b[0;33m[!] \x1b[0mPrebuilt binary for: \x1b[0;32m${libc} \x1b[0mis not available!" >&2
         echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} via compile from source..."
         compile_from_source
         is_musl=true
@@ -190,7 +190,7 @@ function download_binary() {
                 }
             fi
 
-            echo -e "\x1b[0;33m[!] \x1b[0mBinary for: \x1b[0;32m${os}-${machine} \x1b[0mnot available!" >&2
+            echo -e "\x1b[0;33m[!] \x1b[0mPrebuilt binary for: \x1b[0;32m${os}-${machine} \x1b[0mis not available!" >&2
             echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} via compile from source..."
             compile_from_source
         fi
