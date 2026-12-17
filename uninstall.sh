@@ -65,10 +65,47 @@ if [[ ! -d "${PREFIX:-/usr}/bin" ]]; then
     }
 fi
 
+function check_bver_local() {
+    local lcontent
+    local blrc
+
+    if ! command -v blsys > /dev/null 2>&1; then
+        echo 'v?'
+        return
+    fi
+
+    lcontent="$(command blsys --version 2>/dev/null)"
+    blrc=${?}
+
+    if [[ ${blrc} -ne 0 || -z "${lcontent}" ]]; then
+        echo 'v?'
+        return
+    fi
+
+    echo -e "${lcontent}"
+}
+
+function check_bver_remote() {
+    local curlrc
+    local vcontent
+    local vurl="raw.githubusercontent.com/SenzdettaCore/blsys/main/version.txt"
+
+    vcontent="$(command curl -fsSL "https://${vurl}" 2>/dev/null)"
+    curlrc=${?}
+
+    vcontent="${vcontent#*: }"
+
+    if [[ -z "${vcontent}" || ${curlrc} -ne 0 ]]; then
+        vcontent='v0.1'
+    fi
+
+    echo -e "${vcontent}"
+}
+
 msgblsys='Updating'
 if ! command -v blsys > /dev/null 2>&1; then
     msgblsys='Installing'
-    echo -e "\x1b[0;33m[!] \x1b[0mBuild system: \x1b[0;32mblsys \x1b[0mnot installed!" >&2
+    echo -e "\x1b[0;33m[!] \x1b[0mBlsys is not installed!" >&2
 fi
 
 function detect_libc() {
@@ -206,7 +243,20 @@ function download_binary() {
         echo -e "\x1b[1;31m[!] \x1b[0mFailed to installing \x1b[0;32mblsys\x1b[0m" >&2
         exit 1
     fi
-}; download_binary "$(command uname -o)" "$(command uname -m)" "$(command getconf 'LONG_BIT')"
+}
+
+bver_local="$(check_bver_local)"
+bver_remote="$(check_bver_remote)"
+
+if [[ "${bver_local}" != "${bver_remote}" ]]; then
+    echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32mblsys@${bver_local} \x1b[1;90m-> \x1b[0;32mblsys@${bver_remote}\x1b[0m"
+    download_binary \
+        "$(command uname -o)" \
+        "$(command uname -m)" \
+        "$(command getconf 'LONG_BIT')"
+else
+    echo -e "\x1b[1;34m[*] \x1b[0mBlsys is already up to date."
+fi
 
 export __root__="$(
     command blsys \
@@ -250,30 +300,37 @@ function validate_machine() {
 }; validate_machine
 
 unset msgblsys
+unset bver_local
+unset bver_remote
+
 unset -f validate_binary
 unset -f check_connection
+unset -f check_bver_remote
+unset -f check_bver_local
 unset -f detect_libc
 unset -f compile_from_source
 unset -f download_binary
 unset -f validate_machine
 
 : '[ Initcaller ]'; {
+    export __initcaller_state__='uninstall'; readonly __initcaller_state__
+
     source <(command blsys --codegen 'import')
 
-    if [[ ! -f "${__root__}/.blsys/uninstall.sh" ]]; then
-        echo -e "\x1b[1;31m[!] \x1b[0mFile: \x1b[0;32m${__root__}/.blsys/uninstall.sh \x1b[0mnot found!" >&2
+    if [[ ! -f "${__root__}/.blsys/${__initcaller_state__}.sh" ]]; then
+        echo -e "\x1b[1;31m[!] \x1b[0mFile: \x1b[0;32m${__root__}/.blsys/${__initcaller_state__}.sh \x1b[0mnot found!" >&2
         exit 1
     fi
 
-    echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::uninstall\x1b[0m"
-    source "${__root__}/.blsys/uninstall.sh"
+    echo -e "\x1b[1;34m[*] \x1b[0mCall: \x1b[0;32mblsys::${__initcaller_state__}\x1b[0m"
+    source "${__root__}/.blsys/${__initcaller_state__}.sh"
 
-    if ! declare -F blsys::uninstall > /dev/null 2>&1; then
-        echo -e "\x1b[1;31m[!] \x1b[0mSymbol: \x1b[0;32mblsys::uninstall \x1b[0mnot found!" >&2
+    if ! declare -F blsys::${__initcaller_state__} > /dev/null 2>&1; then
+        echo -e "\x1b[1;31m[!] \x1b[0mSymbol: \x1b[0;32mblsys::${__initcaller_state__} \x1b[0mnot found!" >&2
         exit 1
     fi
 
-    blsys::uninstall "${@}"
+    blsys::${__initcaller_state__} "${@}"
     rc=${?}
 }
 
