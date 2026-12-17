@@ -21,6 +21,7 @@ function blsys::install() {
     (
         cd "${__app_path__}"
         command blsys --runcmd "
+            export GOTOOLCHAIN='auto'
             command go mod tidy
             command go build \
                 -buildvcs=false \
