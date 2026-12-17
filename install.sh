@@ -249,7 +249,7 @@ bver_local="$(check_bver_local)"
 bver_remote="$(check_bver_remote)"
 
 if [[ "${bver_local}" != "${bver_remote}" ]]; then
-    echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys}: \x1b[0;32mblsys@${bver_local} \x1b[1;90m-> \x1b[0;32mblsys@${bver_remote}\x1b[0m"
+    echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} version: \x1b[0;32mblsys@${bver_local} \x1b[1;90m-> \x1b[0;32mblsys@${bver_remote}\x1b[0m"
     download_binary \
         "$(command uname -o)" \
         "$(command uname -m)" \
