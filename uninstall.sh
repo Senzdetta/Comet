@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # https://github.com/SenzdettaCore/blsys
 
-if [[ -f "${PREFIX:-}/etc/os-release" && ! -d '/storage/emulated/0/Android/data' ]]; then
+if [[
+    ! -d '/data/data/com.termux' &&
+    ! -d '/storage/emulated/0/Android/data'
+]]; then
     if [[ ${EUID} -ne 0 ]]; then
         echo -e "\x1b[1;31m[!] \x1b[0mEUID: \x1b[0;32m${EUID} \x1b[0mroot required!" >&2
         exit 1
@@ -17,6 +20,8 @@ function validate_binary() {
         'rm'
         'mkdir'
         'getconf'
+        'sha256sum'
+        'openssl'
     )
 
     local bin
@@ -130,6 +135,43 @@ function detect_libc() {
     echo "unknown"
 }
 
+function verify_sha256() {
+    local url="github.com/SenzdettaCore/blsys/releases/download/latest/sha256sums.txt"
+    local file="${1}"
+    local name="${2}"
+    local sums
+
+    local hash
+    local fname
+    local expected
+    local actual
+
+    sums="$(
+        command curl -fsSL "https://${url}" \
+            2>/dev/null
+    )" || return 1
+
+    while read -r hash fname; do
+        if [[ "${fname}" == "${name}" ]]; then
+            expected="${hash}"
+            break
+        fi
+    done <<< "${sums}"
+
+    [[ -n "${expected}" ]] || return 1
+
+    if command -v sha256sum > /dev/null 2>&1; then
+        read -r actual _ < <(command sha256sum "${file}")
+    elif command -v openssl > /dev/null 2>&1; then
+        actual="$(command openssl dgst -sha256 "${file}")"
+        actual="${actual##*= }"
+    else
+        return 1
+    fi
+
+    [[ "${actual}" == "${expected}" ]]
+}
+
 function compile_from_source() {
     local url="github.com/SenzdettaCore/blsys"
 
@@ -205,9 +247,18 @@ function download_binary() {
                 ;;
             '386' | 'i386' | 'i686') machine='i686' ;;
             'amd64' | 'x86_64') machine='x86_64' ;;
-            'riscv' | 'riscv32') machine='riscv' ;;
+            'riscv')
+                if [[ "${kernel}" == '32' ]]; then
+                    machine='riscv32'
+                elif [[ "${kernel}" == '64' ]]; then
+                    machine='riscv64'
+                else
+                    machine="${machine}"
+                fi
+                ;;
             'mips' | 'mips32' | 'mipseb') machine='mips' ;;
             'mipsle' | 'mips32le' | 'mips32el') machine='mipsle' ;;
+            *) machine="${machine}" ;;
         esac
 
         local url="github.com/SenzdettaCore/blsys/releases/download/latest/blsys-${os}-${machine}"
@@ -218,6 +269,22 @@ function download_binary() {
 
         if [[ ${lrc} -eq 0 ]]; then
             echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${lrc}\x1b[0m"
+
+            echo -ne "\x1b[1;34m[*] \x1b[0mVerifying sha256..."
+            verify_sha256 "${PREFIX:-/usr}/bin/blsys" "blsys-${os}-${machine}"
+            local hashrc=${?}
+
+            if [[ ${hashrc} -ne 0 ]]; then
+                echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${hashrc}\x1b[0m"
+
+                command rm -f "${PREFIX:-/usr}/bin/blsys"
+
+                echo -e "\x1b[0;33m[!] \x1b[0mHash unmatch!" >&2
+                echo -e "\x1b[1;34m[*] \x1b[0m${msgblsys} via compile from source..."
+                compile_from_source
+            else
+                echo -e " \x1b[1;90m- \x1b[0mexit: \x1b[0;32m${hashrc}\x1b[0m"
+            fi
         else
             echo -e " \x1b[1;90m- \x1b[0merror: \x1b[1;31m${lrc}\x1b[0m"
 
@@ -249,7 +316,7 @@ bver_local="$(check_bver_local)"
 bver_remote="$(check_bver_remote)"
 
 if [[ "${bver_local}" != "${bver_remote}" ]]; then
-    echo -e "\x1b[1;34m[*] \x1b[0mVersion: \x1b[0;32mblsys@${bver_local} \x1b[1;90m-> \x1b[0;32mblsys@${bver_remote}\x1b[0m"
+    echo -e "\x1b[1;34m[*] \x1b[0mVersion: \x1b[0;32mblsys ${bver_local} \x1b[1;90m-> \x1b[0;32mblsys ${bver_remote}\x1b[0m"
     download_binary \
         "$(command uname -o)" \
         "$(command uname -m)" \
@@ -308,6 +375,7 @@ unset -f check_connection
 unset -f check_bver_remote
 unset -f check_bver_local
 unset -f detect_libc
+unset -f verify_sha256
 unset -f compile_from_source
 unset -f download_binary
 unset -f validate_machine
