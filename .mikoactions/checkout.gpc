@@ -1,19 +1,19 @@
 checkout: {
-    'mikoactions/gitignore.rb'
-    'mikoactions/gitattributes.rb'
-    'mikoactions/iugen.rb'
-    'mikoactions/disclaimergen.rb'
-    'mikoactions/whymd.rb'
-    'mikoactions/vscode_settings.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/gitignore.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/gitattributes.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/iugen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/disclaimergen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/whymd.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/vscode_settings.rb'
 
-    'SenzdettaCore/blsys/main/mikoactions/blsys.rb'
+    'raw.githubusercontent.com/SenzdettaCore/blsys/main/mikoactions/blsys.rb'
 
-    'mikoactions/creditsgen.rb'
-    'mikoactions/srmdup.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/creditsgen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/srmdup.rb'
 
-    'mikoactions/moregen.rb'
-    'mikoactions/vergen.rb'
-    'mikoactions/readmegen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/moregen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/vergen.rb'
+    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/readmegen.rb'
 }
 
 execute: {
