@@ -3,7 +3,7 @@ function blsys::install() {
         imod:universe
     )"
 
-    while [[ ${#} -gt 0 ]]; do 
+    while [[ ${#} -gt 0 ]]; do
         case "${1}" in
             '--home') args::takevalue 'HOME' "${@}"; shift ;;
         esac
