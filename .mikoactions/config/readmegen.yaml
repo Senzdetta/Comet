@@ -1,6 +1,6 @@
 output: README.md
 project: Comet
-version: "v0.20261227.0646"
+version: "v0.20261227.0652"
 language: go
 platform: linux
 license: AGPL-3.0
@@ -17,9 +17,6 @@ sections:
 
   - disclaimer:
       docpath: .docs/disclaimer.md
-
-  - git_history_warning:
-      docpath: .docs/git_history_warning.md
 
   - installation:
       docpath: .docs/install.md
