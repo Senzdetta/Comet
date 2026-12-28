@@ -5,14 +5,14 @@ package console
 import (
     "os"
     "strconv"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/module/subtakeover"
-    "github.com/Senzdetta/Comet/utils/invinput"
 )
 
 type Subtakeover struct{}
 func (c Subtakeover) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -66,7 +66,7 @@ func (c Subtakeover) Execute(args []string) {
     }
 
     if targetDomain == "" {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

@@ -1,6 +1,6 @@
 // https://github.com/Senzdetta/Comet
 
-package invinput
+package utils
 
 import (
     "fmt"

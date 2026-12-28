@@ -99,3 +99,8 @@
 - Upgrade to the --sqlscan module
   --sqlscan now accepts the --signature <file> flag for custom signatures.
 ```
+
+### 2026-12-28
+```text
+- Minor changes to the --version display, and code relocation.
+```

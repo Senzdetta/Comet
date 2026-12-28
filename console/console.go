@@ -4,13 +4,13 @@ package console
 
 import (
     "os"
-    "github.com/Senzdetta/Comet/utils/invinput"
+    "github.com/Senzdetta/Comet/utils"
 )
 
 func Console(input string) {
     args := os.Args
     if len(args) < 2 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -36,7 +36,7 @@ func Console(input string) {
     if cmd, ok := commands[args[1]]; ok {
         cmd.Execute(args)
     } else {
-        invinput.InvalidOption(args[1])
+        utils.InvalidOption(args[1])
         os.Exit(1)
     }
 }

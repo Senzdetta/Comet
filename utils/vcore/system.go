@@ -6,8 +6,8 @@ import (
     "runtime"
 )
 
-func Langver() string {
-    return runtime.Version()
+func System() string {
+    return runtime.GOOS
 }
 
 // Copyright (c) 2026 Senzdetta

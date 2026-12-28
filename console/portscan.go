@@ -6,15 +6,15 @@ import (
     "fmt"
     "os"
     "strings"
-    "github.com/Senzdetta/Comet/module/portscan"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/utils/color"
-    "github.com/Senzdetta/Comet/utils/invinput"
+    "github.com/Senzdetta/Comet/module/portscan"
 )
 
 type Portscan struct{}
 func (c Portscan) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -57,41 +57,41 @@ func (c Portscan) Execute(args []string) {
                 skipHostCheck = true
             case "--protocol":
                 if i+1 >= len(rest) {
-                    invinput.MissingArgument()
+                    utils.MissingArgument()
                     os.Exit(1)
                 }
                 i++
                 protocol = rest[i]
             case "--only":
                 if i+1 >= len(rest) {
-                    invinput.MissingArgument()
+                    utils.MissingArgument()
                     os.Exit(1)
                 }
                 i++
                 only = rest[i]
             case "--threads":
                 if i+1 >= len(rest) {
-                    invinput.MissingArgument()
+                    utils.MissingArgument()
                     os.Exit(1)
                 }
                 i++
                 threads = rest[i]
             case "--timeout":
                 if i+1 >= len(rest) {
-                    invinput.MissingArgument()
+                    utils.MissingArgument()
                     os.Exit(1)
                 }
                 i++
                 timeout = rest[i]
             case "--service":
                 if i+1 >= len(rest) {
-                    invinput.MissingArgument()
+                    utils.MissingArgument()
                     os.Exit(1)
                 }
                 i++
                 servicePath = rest[i]
             default:
-                invinput.InvalidOption(
+                utils.InvalidOption(
                     fmt.Sprintf(
                         "--portscan %s",
                         rest[i],

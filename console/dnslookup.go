@@ -6,14 +6,14 @@ import (
     "os"
     "strconv"
     "strings"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/module/dnslookup"
-    "github.com/Senzdetta/Comet/utils/invinput"
 )
 
 type Dnslookup struct{}
 func (c Dnslookup) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -80,7 +80,7 @@ func (c Dnslookup) Execute(args []string) {
     }
 
     if targetDomain == "" {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

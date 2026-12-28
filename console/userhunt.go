@@ -7,15 +7,15 @@ import (
     "fmt"
     "os"
     "time"
-    "github.com/Senzdetta/Comet/module/userhunt"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/utils/color"
-    "github.com/Senzdetta/Comet/utils/invinput"
+    "github.com/Senzdetta/Comet/module/userhunt"
 )
 
 type Userhunt struct{}
 func (c Userhunt) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

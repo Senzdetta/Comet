@@ -3,7 +3,6 @@ checkout: {
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/gitattributes.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/iugen.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/disclaimergen.rb'
-    'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/whymd.rb'
     'raw.githubusercontent.com/SenzdettaCore/miko/main/mikoactions/vscode_settings.rb'
 
     'raw.githubusercontent.com/SenzdettaCore/blsys/main/mikoactions/blsys.rb'
@@ -21,7 +20,6 @@ execute: {
     'gitattributes.rb'
     'iugen.rb'
     'disclaimergen.rb'
-    'whymd.rb'
     'vscode_settings.rb'
 
     'blsys.rb'

@@ -31,26 +31,26 @@ func Execute() {
 
     fmt.Printf(
         "%sLanguage: %s%s%s\n",
-        color.N, color.GG, vcore.Langver(), color.N,
+        color.N, color.GG, vcore.Language(), color.N,
     )
 
     fmt.Printf(
-        "%sInstall path: %s%s%s\n",
+        "%sRoot: %s%s%s\n",
         color.N, color.GG, vcore.Root(), color.N,
     )
 
     fmt.Printf(
-        "%sExecutable path: %s%s%s\n",
-        color.N, color.GG, vcore.Exepath(), color.N,
+        "%sExec: %s%s%s\n",
+        color.N, color.GG, vcore.Exec(), color.N,
     )
 
     fmt.Printf(
-        "%sOS System: %s%s%s\n",
-        color.N, color.GG, vcore.OS(), color.N,
+        "%sSystem: %s%s%s\n",
+        color.N, color.GG, vcore.System(), color.N,
     )
 
     fmt.Printf(
-        "%sOS Arch: %s%s%s\n",
+        "%sArch: %s%s%s\n",
         color.N, color.GG, vcore.Arch(), color.N,
     )
 }

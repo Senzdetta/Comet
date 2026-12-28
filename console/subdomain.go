@@ -6,14 +6,14 @@ import (
     "os"
     "strconv"
     "strings"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/module/subdomain"
-    "github.com/Senzdetta/Comet/utils/invinput"
 )
 
 type Subdomain struct{}
 func (c Subdomain) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -91,7 +91,7 @@ func (c Subdomain) Execute(args []string) {
     }
 
     if opts.Domain == "" {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

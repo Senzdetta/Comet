@@ -5,14 +5,14 @@ package console
 import (
     "os"
     "strconv"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/module/hostsearch"
-    "github.com/Senzdetta/Comet/utils/invinput"
 )
 
 type Hostsearch struct{}
 func (c Hostsearch) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -52,7 +52,7 @@ func (c Hostsearch) Execute(args []string) {
     }
 
     if targetDomain == "" {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

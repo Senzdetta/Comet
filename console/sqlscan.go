@@ -5,14 +5,14 @@ package console
 import (
     "os"
     "strconv"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/module/sqlscan"
-    "github.com/Senzdetta/Comet/utils/invinput"
 )
 
 type Sqlscan struct{}
 func (c Sqlscan) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
@@ -58,7 +58,7 @@ func (c Sqlscan) Execute(args []string) {
     }
 
     if targetURL == "" {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

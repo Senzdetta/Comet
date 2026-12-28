@@ -5,21 +5,21 @@ package console
 import (
     "os"
     "strconv"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/module/corsscan"
-    "github.com/Senzdetta/Comet/utils/invinput"
 )
 
 type Corsscan struct{}
 func (c Corsscan) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
     target := ""
     origin := "https://evil.com"
     customHeader := ""
-    threads := 100
+    threads := 50
     timeout := 10
 
     for i := 2; i < len(args); i++ {
@@ -58,7 +58,7 @@ func (c Corsscan) Execute(args []string) {
     }
 
     if target == "" {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 

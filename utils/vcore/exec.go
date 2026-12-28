@@ -8,9 +8,9 @@ import (
     "path/filepath"
 )
 
-func Exepath() string {
+func Exec() string {
     if len(os.Args) == 0 || os.Args[0] == "" {
-        return "unknown"
+        return ""
     }
 
     if filepath.Base(os.Args[0]) != os.Args[0] {

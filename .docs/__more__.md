@@ -11,5 +11,3 @@
 [install](install.md)
 
 [uninstall](uninstall.md)
-
-[why](why.md)

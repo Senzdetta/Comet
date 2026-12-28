@@ -6,15 +6,15 @@ import (
     "fmt"
     "os"
     "strconv"
-    "github.com/Senzdetta/Comet/module/pathfuzzer"
+    "github.com/Senzdetta/Comet/utils"
     "github.com/Senzdetta/Comet/utils/color"
-    "github.com/Senzdetta/Comet/utils/invinput"
+    "github.com/Senzdetta/Comet/module/pathfuzzer"
 )
 
 type Pathfuzzer struct{}
 func (c Pathfuzzer) Execute(args []string) {
     if len(args) < 3 {
-        invinput.MissingArgument()
+        utils.MissingArgument()
         os.Exit(1)
     }
 
